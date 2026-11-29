@@ -1,10 +1,10 @@
-<a href="https://crawlcove.com/download?utm_source=github&utm_medium=readme&utm_campaign=screaming-frog-export-converter"><img src="https://raw.githubusercontent.com/CrawlCove/.github/main/banners/screaming-frog-export-converter.svg" width="1200" alt="screaming-frog-export-converter: Turn an SEO Spider internal_all.csv into the open JSON crawl export format, with a report of which columns carried over." /></a>
+<a href="https://crawlcove.com/download?utm_source=github&utm_medium=referral&utm_campaign=screaming-frog-export-converter"><img src="https://raw.githubusercontent.com/CrawlCove/.github/main/banners/screaming-frog-export-converter.svg" width="1200" alt="screaming-frog-export-converter: Turn an SEO Spider internal_all.csv into the open JSON crawl export format, with a report of which columns carried over." /></a>
 
 # screaming-frog-export-converter
 
 A **Screaming Frog export converter**: turn an SEO Spider crawl export (`internal_all.csv`) into the [Crawl Cove crawl export format](https://github.com/CrawlCove/seo-crawl-export-spec), from the command line, with a report of exactly which columns carried over and which did not. The output validates against `crawlcove-export-spec` 1.0.0, so a Frog crawl can be loaded into [crawlcove-mcp](https://github.com/CrawlCove/seo-mcp-server)'s `load_export` for an AI assistant to query, diffed against a Crawl Cove crawl of the same site, or fed to anything else built on the spec.
 
-Moving from Screaming Frog? [crawlcove.com/screaming-frog-alternative](https://crawlcove.com/screaming-frog-alternative?utm_source=github&utm_medium=screaming-frog-export-converter) compares the two.
+Moving from Screaming Frog? [crawlcove.com/screaming-frog-alternative](https://crawlcove.com/screaming-frog-alternative?utm_source=github&utm_medium=referral&utm_campaign=screaming-frog-export-converter) compares the two.
 
 <img src="docs/demo.svg" width="980" alt="Terminal recording: converting a Screaming Frog internal_all.csv writes 7 pages to crawl.json and lists which columns carried over">
 
@@ -103,9 +103,9 @@ A Frog configuration file is Java serialisation, not a text format, and this too
 
 ## Works with CrawlCove
 
-This converts a Frog export. [Crawl Cove](https://crawlcove.com/?utm_source=github&utm_medium=screaming-frog-export-converter), the desktop SEO crawler, produces this format natively, runs its checks on every page, ranks fixes by impact, and keeps history over time.
+This converts a Frog export. [Crawl Cove](https://crawlcove.com/?utm_source=github&utm_medium=referral&utm_campaign=screaming-frog-export-converter), the desktop SEO crawler, produces this format natively, runs its checks on every page, ranks fixes by impact, and keeps history over time.
 
-This repo has its own page on crawlcove.com: [Crawl Cove Screaming Frog importer](https://crawlcove.com/open-source/crawlcove-sf-import?utm_source=github&utm_medium=screaming-frog-export-converter).
+This repo has its own page on crawlcove.com: [Crawl Cove Screaming Frog importer](https://crawlcove.com/open-source/crawlcove-sf-import?utm_source=github&utm_medium=referral&utm_campaign=screaming-frog-export-converter).
 
 ## Related tools
 

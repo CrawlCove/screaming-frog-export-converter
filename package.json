@@ -34,7 +34,7 @@
     "type": "git",
     "url": "https://github.com/CrawlCove/screaming-frog-export-converter.git"
   },
-  "homepage": "https://crawlcove.com/screaming-frog-alternative?utm_source=github&utm_medium=screaming-frog-export-converter",
+  "homepage": "https://crawlcove.com/screaming-frog-alternative?utm_source=github&utm_medium=referral&utm_campaign=screaming-frog-export-converter",
   "dependencies": {
     "commander": "^15.0.0"
   },
