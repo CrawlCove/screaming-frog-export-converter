@@ -22,7 +22,7 @@ const FRENCH = [
 describe('Screaming Frog exports as people have them', () => {
   it('reads the title line that older versions write above the header', () => {
     const r = convertCsv('"Internal - All"\n"Address","Content","Status Code","Title 1"\n"https://a.test/","text/html","200","Hi"\n')
-    expect(r.export.export.pages).toHaveLength(1)
+    expect(r.export.pages).toHaveLength(1)
     expect(r.export.pages[0]).toMatchObject({ url: 'https://a.test/', contentType: 'text/html', title: 'Hi' })
     expect(r.mapping.rows).toBe(1)
   })
