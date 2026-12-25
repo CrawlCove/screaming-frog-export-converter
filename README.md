@@ -17,7 +17,7 @@ Moving from Screaming Frog? [crawlcove.com/screaming-frog-alternative](https://c
 npx github:CrawlCove/screaming-frog-export-converter internal_all.csv -o crawl.json
 
 # global command, from the release tarball:
-npm install -g https://github.com/CrawlCove/screaming-frog-export-converter/archive/refs/tags/v1.1.0.tar.gz
+npm install -g https://github.com/CrawlCove/screaming-frog-export-converter/archive/refs/tags/v1.1.1.tar.gz
 sf-import --version
 ```
 

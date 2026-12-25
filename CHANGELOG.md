@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.1 (2026-12-25)
+
+- A file that cannot be read says so in one line and exits with code 2. It ended in
+  a Node stack trace.
+
 ## 1.1.0 (2026-12-25)
 
 Checked against 211 Screaming Frog exports published on GitHub.
