@@ -17,7 +17,7 @@ Moving from Screaming Frog? [crawlcove.com/screaming-frog-alternative](https://c
 npx github:CrawlCove/screaming-frog-export-converter internal_all.csv -o crawl.json
 
 # global command, from the release tarball:
-npm install -g https://github.com/CrawlCove/screaming-frog-export-converter/archive/refs/tags/v1.0.0.tar.gz
+npm install -g https://github.com/CrawlCove/screaming-frog-export-converter/archive/refs/tags/v1.1.0.tar.gz
 sf-import --version
 ```
 
@@ -49,7 +49,11 @@ skipped line 40: non-http address "mailto:hello@example.com"
 
 Exit codes: `0` converted, `2` the file could not be read as an Internal export (no Address column, or it is a `.seospiderconfig`).
 
-Column names are matched after normalising, so the export from any recent Frog version works: `Content` or `Content Type`, `H1-1` or `h1 – 1`, `Size` or `Size (bytes)`, `Redirect URI` or `Redirect URL`. If the Frog was run with a column disabled, the field is left null and listed under "not in this export".
+Column names are matched after normalising, so the export from any recent Frog version works: `Content` or `Content Type`, `H1-1` or `h1 – 1`, `Size` or `Size (bytes)`, `Redirect URI` or `Redirect URL`. Older exports with an `Internal - All` line above the header are read, and so are files separated by semicolons or tabs, response times with a decimal comma, and files saved again by Excel.
+
+Exports from a Screaming Frog set to German or French are read too, with column names taken from real exports. Spanish and Italian are read in part: a note says so, and a column that is not recognised is left null. For any other language, set Screaming Frog to English and export again.
+
+If the Frog was run with a column disabled, the field is left null and listed under "not in this export".
 
 ## What carries over
 

@@ -7,6 +7,9 @@
  * crawl can be loaded into crawlcove-mcp's `load_export`, diffed against a
  * Crawl Cove crawl, or fed to anything else built on the spec.
  *
+ * German and French exports are read too (names copied from real ones); Spanish
+ * and Italian in part. Keep the aliases in step with the desktop app's importer.
+ *
  * Column names are matched by ALIAS after normalising (lower-case, letters and
  * digits only), because the Frog's headers vary by version ("Content" vs
  * "Content Type", "H1-1" vs "h1 – 1", "Size (bytes)" vs "Size"). Every mapping
@@ -15,8 +18,47 @@
  * file is Java serialisation, not a text format, and is NOT converted — see
  * the README's mapping table for what to set by hand.
  */
+/** The commonest separator outside quotes in the header line; a comma on a tie. */
+function headerDelimiter(line) {
+    const counts = { ',': 0, ';': 0, '\t': 0 };
+    let inQuotes = false;
+    for (const ch of line) {
+        if (ch === '"')
+            inQuotes = !inQuotes;
+        else if (!inQuotes && (ch === ',' || ch === ';' || ch === '\t'))
+            counts[ch]++;
+    }
+    if (counts['\t'] > counts[','] && counts['\t'] >= counts[';'])
+        return '\t';
+    return counts[';'] > counts[','] ? ';' : ',';
+}
+/** The separator a file uses, and its text without Excel's `sep=;` line. */
+function sniffDelimiter(text) {
+    const lines = text.slice(0, 65536).split(/\r\n|\r|\n/, 2);
+    const sep = /^\uFEFF?sep=([,;\t])$/i.exec(lines[0] ?? '');
+    if (sep !== null)
+        return { text: text.replace(/^[^\r\n]*(\r\n|\r|\n)?/, ''), delimiter: sep[1] };
+    // A first line with no separator is a title line ("Internal - All"): the header is under it.
+    return { text, delimiter: headerDelimiter(/[,;\t]/.test(lines[0] ?? '') ? lines[0] : (lines[1] ?? '')) };
+}
+/**
+ * The text of a CSV file. The Frog writes UTF-8; Excel saves the same file as
+ * Windows-1252 or UTF-16.
+ */
+export function decodeCsv(bytes) {
+    if (bytes[0] === 0xff && bytes[1] === 0xfe)
+        return new TextDecoder('utf-16le').decode(bytes);
+    if (bytes[0] === 0xfe && bytes[1] === 0xff)
+        return new TextDecoder('utf-16be').decode(bytes);
+    try {
+        return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+    }
+    catch {
+        return new TextDecoder('windows-1252').decode(bytes);
+    }
+}
 /** RFC 4180 CSV parser: quoted fields, doubled quotes, CRLF or LF, optional BOM. Pure. */
-export function parseCsv(text) {
+export function parseCsv(text, delimiter = ',') {
     const rows = [];
     let row = [];
     let field = '';
@@ -46,7 +88,7 @@ export function parseCsv(text) {
             i++;
             continue;
         }
-        if (c === ',') {
+        if (c === delimiter) {
             row.push(field);
             field = '';
             i++;
@@ -71,32 +113,38 @@ export function parseCsv(text) {
     }
     return rows.filter((r) => !(r.length === 1 && r[0] === ''));
 }
-const norm = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '');
+/** Lower-case letters and digits only, accents dropped: "Código de respuesta" and "Größe (Bytes)" keep every letter. */
+const norm = (s) => s.toLowerCase().replace(/ß/g, 'ss').normalize('NFD').replace(/[^a-z0-9]+/g, '');
 /** Aliases per export field, normalised the same way as headers. First match wins. */
 const ALIASES = {
-    url: ['address', 'url'],
-    finalUrl: ['redirecturi', 'redirecturl'],
-    statusCode: ['statuscode'],
-    contentType: ['contenttype', 'content'],
-    depth: ['crawldepth', 'depth'],
-    indexable: ['indexability'],
-    title: ['title1', 'title'],
+    url: ['address', 'url', 'adresse', 'direccion', 'indirizzo'],
+    finalUrl: ['redirecturi', 'redirecturl', 'umleitungsurl', 'urlderedirection'],
+    statusCode: ['statuscode', 'codehttp', 'codigoderespuesta', 'codicedistato'],
+    contentType: ['contenttype', 'content', 'inhaltstyp', 'typedecontenu', 'tipodecontenido', 'tipodicontenuto'],
+    depth: ['crawldepth', 'depth', 'crawltiefe', 'crawlprofondeur'],
+    indexable: ['indexability', 'indexierbarkeit', 'indexabilite', 'indexabilidad', 'indicizzabilita'],
+    title: ['title1', 'title', 'titel1', 'titulo1', 'titolo1'],
     titleLength: ['title1length', 'titlelength'],
     metaDescription: ['metadescription1', 'metadescription'],
     metaLength: ['metadescription1length', 'metadescriptionlength1', 'metadescriptionlength'],
-    canonical: ['canonicallinkelement1', 'canonicallinkelement', 'canonical'],
+    canonical: ['canonicallinkelement1', 'canonicallinkelement', 'canonical', 'elementdelienenversioncanonique1'],
     htmlLang: ['language', 'htmllang', 'lang'],
     robotsMeta: ['metarobots1', 'metarobots'],
-    xRobotsTag: ['xrobotstag1', 'xrobotstag'],
-    wordCount: ['wordcount'],
-    linksInternal: ['uniqueoutlinks', 'outlinks'],
-    linksExternal: ['uniqueexternaloutlinks', 'externaloutlinks'],
-    responseTimeMs: ['responsetime'],
-    byteSize: ['sizebytes', 'size'],
-    contentFingerprint: ['hash']
+    xRobotsTag: ['xrobotstag1', 'xrobotstag', 'balisexrobots1'],
+    wordCount: ['wordcount', 'wortanzahl', 'nombredemots', 'recuentodepalabras', 'conteggiodelleparole'],
+    linksInternal: ['uniqueoutlinks', 'einzigartigeoutlinks', 'lienssortantsuniques', 'outlinks', 'lienssortants'],
+    linksExternal: ['uniqueexternaloutlinks', 'einzigartigeexterneoutlinks', 'lienssortantsexternesuniques', 'externaloutlinks', 'externeoutlinks', 'lienssortantsexternes'],
+    responseTimeMs: ['responsetime', 'antwortzeit', 'tempsdereponse'],
+    byteSize: ['sizebytes', 'size', 'grossebytes', 'tailleoctets'],
+    contentFingerprint: ['hash', 'hachage']
 };
 const H1_ALIASES = ['h11', 'h12', 'h1len1', 'h1len2'];
 const FETCH_ERROR_STATUSES = ['connection timeout', 'connection refused', 'connection error', 'no response', 'dns lookup failed', 'blocked by robots.txt'];
+const STATUS_TEXT_ALIASES = ['status', 'statut', 'respuesta', 'stato'];
+/** The Indexability column's yes, per interface language. */
+const INDEXABLE_VALUES = ['indexable', 'indexierbar', 'indicizzabile'];
+/** An Internal export has 40 or more columns; a header this wide with no name we know is another language. */
+const WIDE_HEADER = 20;
 function toInt(v) {
     if (v === undefined)
         return null;
@@ -112,11 +160,24 @@ function toStr(v) {
     const t = v.trim();
     return t === '' ? null : t;
 }
+/** Seconds. The Frog writes the computer's decimal separator, so "0,173" is 0.173 (8 of 88 real exports). */
+function toSeconds(v) {
+    const t = (v ?? '').trim().replace(',', '.');
+    if (t === '')
+        return null;
+    const n = Number(t);
+    return Number.isFinite(n) ? n : null;
+}
+/** Older versions write a title line ("Internal - All") above the header: one value, alone or padded by a spreadsheet. */
+function isTitleLine(record) {
+    return record.filter((v) => v.trim() !== '').length === 1 && !record.some((h) => ALIASES.url.includes(norm(h)));
+}
 /** Convert parsed CSV rows (header first) to a Crawl Cove export + mapping report. Pure. */
 export function convertRows(rows, options = {}) {
     if (rows.length === 0)
         throw new Error('empty CSV: no header row');
-    const header = rows[0].map((h) => h.trim());
+    const top = rows.length > 1 && isTitleLine(rows[0]) ? 1 : 0;
+    const header = rows[top].map((h) => h.trim());
     const normHeader = header.map(norm);
     const col = (aliases) => {
         for (const a of aliases) {
@@ -135,9 +196,12 @@ export function convertRows(rows, options = {}) {
             mapped[field] = header[i];
         }
     }
+    if (idx.url === undefined && header.length >= WIDE_HEADER) {
+        throw new Error(`no Address/URL column found; got: ${header.slice(0, 8).join(', ')}, …. If Screaming Frog runs in another language, its column names are translated. Set it to English and export the crawl again (File → Export → Internal → All).`);
+    }
     if (idx.url === undefined)
         throw new Error(`no Address/URL column found; got: ${header.slice(0, 8).join(', ')}${header.length > 8 ? ', …' : ''}. Export the Internal tab (File → Export → Internal → All).`);
-    const statusTextIdx = col(['status']);
+    const statusTextIdx = col(STATUS_TEXT_ALIASES);
     const h1Idx = H1_ALIASES.slice(0, 2).map((a) => normHeader.indexOf(a)).filter((i) => i !== -1);
     const h1LenIdx = H1_ALIASES.slice(2).map((a) => normHeader.indexOf(a)).filter((i) => i !== -1);
     if (h1Idx.length > 0)
@@ -157,13 +221,15 @@ export function convertRows(rows, options = {}) {
         notes.push('redirectHops is 1 when Redirect URI is set, else 0: the Internal export records one hop. Use the Frog\'s Redirect Chains report for full chains.');
     if (mapped.linksInternal)
         notes.push(`linksInternal reads ${mapped.linksInternal}; the Frog counts internal outlinks there and external ones separately.`);
+    if (!['address', 'url'].includes(normHeader[idx.url]))
+        notes.push('The column names in this file are not in English. A column that is not recognised is left null; set Screaming Frog to English and export again to bring every column across.');
     if (!mapped.htmlLang)
         notes.push('htmlLang: no Language column; enable Config → Spider → Extraction → Language, or leave null.');
     const pages = [];
     const skipped = [];
     const get = (row, f) => (idx[f] === undefined ? undefined : row[idx[f]]);
-    rows.slice(1).forEach((row, n) => {
-        const line = n + 2;
+    rows.slice(top + 1).forEach((row, n) => {
+        const line = top + n + 2;
         if (row.length < header.length - 2) {
             skipped.push({ line, reason: `row has ${row.length} field(s), header has ${header.length}` });
             return;
@@ -178,17 +244,19 @@ export function convertRows(rows, options = {}) {
             return;
         }
         const statusCode = toInt(get(row, 'statusCode'));
-        const statusText = statusTextIdx === -1 ? '' : (row[statusTextIdx] ?? '').trim();
+        const rawStatusText = statusTextIdx === -1 ? '' : (row[statusTextIdx] ?? '').trim();
+        // "Von robots.txt gesperrt", "Bloqué par robots.txt": one wording for whatever reads the export.
+        const statusText = /\brobots\.txt\b/i.test(rawStatusText) ? 'Blocked by robots.txt' : rawStatusText;
         const redirectTo = toStr(get(row, 'finalUrl'));
         const isRedirect = statusCode !== null && statusCode >= 300 && statusCode < 400;
         const indexRaw = (get(row, 'indexable') ?? '').trim().toLowerCase();
         const robotsMeta = toStr(get(row, 'robotsMeta'));
         const xRobotsTag = toStr(get(row, 'xRobotsTag'));
         const noindex = /\bnoindex\b/i.test(robotsMeta ?? '') || /\bnoindex\b/i.test(xRobotsTag ?? '');
-        const indexable = indexRaw !== '' ? indexRaw === 'indexable' : statusCode === 200 && !noindex;
+        const indexable = indexRaw !== '' ? INDEXABLE_VALUES.includes(indexRaw) : statusCode === 200 && !noindex;
         const fetchError = (statusCode === null || statusCode === 0) && statusText !== '' ? statusText : FETCH_ERROR_STATUSES.includes(statusText.toLowerCase()) ? statusText : null;
-        const responseSec = get(row, 'responseTimeMs');
-        const responseTimeMs = responseSec === undefined || responseSec.trim() === '' ? null : Number.isFinite(Number(responseSec)) ? Math.round(Number(responseSec) * 1000) : null;
+        const responseSec = toSeconds(get(row, 'responseTimeMs'));
+        const responseTimeMs = responseSec === null ? null : Math.round(responseSec * 1000);
         const title = toStr(get(row, 'title'));
         const metaDescription = toStr(get(row, 'metaDescription'));
         const h1Count = h1Idx.length === 0 ? null : h1Idx.filter((i) => (row[i] ?? '').trim() !== '').length;
@@ -231,12 +299,13 @@ export function convertRows(rows, options = {}) {
     const exportedAt = options.exportedAt ?? new Date().toISOString();
     return {
         export: { schemaVersion: '1.0.0', exportedAt, auditRunId: options.auditRunId ?? 1, runIncomplete: false, pageCount: pages.length, pages },
-        mapping: { mapped, unmapped, ignoredColumns: header.filter((_, i) => !used.has(i)), rows: rows.length - 1, skippedRows: skipped.length, skipped, notes }
+        mapping: { mapped, unmapped, ignoredColumns: header.filter((_, i) => !used.has(i)), rows: rows.length - 1 - top, skippedRows: skipped.length, skipped, notes }
     };
 }
-/** Convert CSV text. Pure. */
+/** Convert CSV text, separated by commas, semicolons or tabs. Pure. */
 export function convertCsv(text, options = {}) {
-    return convertRows(parseCsv(text), options);
+    const csv = sniffDelimiter(text);
+    return convertRows(parseCsv(csv.text, csv.delimiter), options);
 }
 /** True when the bytes look like a Java-serialised .seospiderconfig (magic 0xACED). */
 export function isJavaSerialised(buf) {

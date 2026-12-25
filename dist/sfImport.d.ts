@@ -7,6 +7,9 @@
  * crawl can be loaded into crawlcove-mcp's `load_export`, diffed against a
  * Crawl Cove crawl, or fed to anything else built on the spec.
  *
+ * German and French exports are read too (names copied from real ones); Spanish
+ * and Italian in part. Keep the aliases in step with the desktop app's importer.
+ *
  * Column names are matched by ALIAS after normalising (lower-case, letters and
  * digits only), because the Frog's headers vary by version ("Content" vs
  * "Content Type", "H1-1" vs "h1 – 1", "Size (bytes)" vs "Size"). Every mapping
@@ -75,14 +78,20 @@ export interface ConvertResult {
     export: CrawlExport;
     mapping: MappingReport;
 }
+export type CsvDelimiter = ',' | ';' | '\t';
+/**
+ * The text of a CSV file. The Frog writes UTF-8; Excel saves the same file as
+ * Windows-1252 or UTF-16.
+ */
+export declare function decodeCsv(bytes: Uint8Array): string;
 /** RFC 4180 CSV parser: quoted fields, doubled quotes, CRLF or LF, optional BOM. Pure. */
-export declare function parseCsv(text: string): string[][];
+export declare function parseCsv(text: string, delimiter?: CsvDelimiter): string[][];
 /** Convert parsed CSV rows (header first) to a Crawl Cove export + mapping report. Pure. */
 export declare function convertRows(rows: string[][], options?: {
     auditRunId?: number;
     exportedAt?: string;
 }): ConvertResult;
-/** Convert CSV text. Pure. */
+/** Convert CSV text, separated by commas, semicolons or tabs. Pure. */
 export declare function convertCsv(text: string, options?: {
     auditRunId?: number;
     exportedAt?: string;
