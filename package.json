@@ -1,6 +1,6 @@
 {
   "name": "crawlcove-sf-import",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Convert a Screaming Frog SEO Spider export (internal_all.csv / Internal tab export) into the Crawl Cove crawl export format, with a mapping report of what carried over and what did not.",
   "type": "module",
   "bin": {

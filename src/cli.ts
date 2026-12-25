@@ -16,7 +16,14 @@ program
   .option('--mapping', 'print only the mapping report (JSON) and no export', false)
   .option('--quiet', 'no mapping summary on stderr', false)
   .action((file: string, opts) => {
-    const buf = file === '-' ? readFileSync(0) : readFileSync(file)
+    let buf: Buffer
+    try {
+      buf = file === '-' ? readFileSync(0) : readFileSync(file)
+    } catch (e) {
+      console.error(`Could not read ${file}: ${(e as Error).message}`)
+      process.exitCode = 2
+      return
+    }
     if (isJavaSerialised(buf) || /\.seospiderconfig$/i.test(file)) {
       console.error(`${file} is a Screaming Frog configuration file (Java serialisation, not a text format). This tool converts crawl EXPORTS, not configs; see the README's "Configuration" table for which settings to re-create in Crawl Cove by hand.`)
       process.exitCode = 2
