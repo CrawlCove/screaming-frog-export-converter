@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.1.0 (2026-12-25)
+
+Checked against 211 Screaming Frog exports published on GitHub.
+
+- German and French exports are read. Screaming Frog translates its column names
+  with its interface, and these files were refused. Spanish and Italian are read
+  in part, with a note.
+- Exports from older versions, with an `Internal - All` line above the header,
+  are read.
+- Response times with a decimal comma (`0,173`) are read. They came out as null.
+- Files separated by semicolons or tabs, and files Excel saved in its own
+  encoding, are read. `decodeCsv` is new in the library.
+- A crawl export with no column name we know says to set Screaming Frog to
+  English.
+
 ## 1.0.0 — 2026-09-29
 
 Initial release.

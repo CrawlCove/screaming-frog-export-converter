@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { readFileSync, writeFileSync } from 'node:fs'
 import { Command } from 'commander'
-import { convertCsv, isJavaSerialised } from './sfImport.js'
+import { convertCsv, decodeCsv, isJavaSerialised } from './sfImport.js'
 
 const { version } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as { version: string }
 
@@ -24,7 +24,7 @@ program
     }
     let result
     try {
-      result = convertCsv(buf.toString('utf8'), { auditRunId: Number(opts.runId) || 1 })
+      result = convertCsv(decodeCsv(buf), { auditRunId: Number(opts.runId) || 1 })
     } catch (e) {
       console.error(e instanceof Error ? e.message : String(e))
       process.exitCode = 2
