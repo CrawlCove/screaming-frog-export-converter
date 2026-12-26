@@ -63,6 +63,11 @@ describe('convertCsv', () => {
     expect(q.title).toBe('Title with "quotes", a comma\nand a newline')
   })
 
+  it('reads noindex as Google does where the export has no Indexability column', () => {
+    const one = (meta: string, header: string) => convertCsv(`Address,Content,Status Code,Status,Title 1,Meta Robots 1,X-Robots-Tag 1\nhttps://a.test/,text/html,200,OK,Hi,"${meta}","${header}"\n`).export.pages[0].indexable
+    expect([one('none', ''), one('', 'googlebot: noindex'), one('noindex', '')]).toEqual([false, false, false])
+    expect([one('max-image-preview: none', ''), one('', 'otherbot: noindex, nofollow'), one('', '')]).toEqual([true, true, true])
+  })
   it('tolerates older header spellings and derives indexability when the column is absent', () => {
     const r = convertCsv('Address,Content,Status Code,Status,Title 1,Meta Robots 1,h1 – 1,Size,Response Time\nhttps://a.test/,text/html,200,OK,Hi,noindex,Head,100,0.5\nhttps://a.test/b,text/html,200,OK,B,,,200,1\n')
     expect(r.mapping.mapped).toMatchObject({ contentType: 'Content', byteSize: 'Size', h1Count: 'h1 – 1' })

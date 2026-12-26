@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.2 (2026-12-26)
+
+- A noindex is read as Google reads it: `none` counts, `max-image-preview: none` does
+  not, and neither does an `X-Robots-Tag` rule for another crawler (`otherbot: noindex`). Only a file without an
+  Indexability column is read this way; Screaming Frog's own answer still comes first.
+
 ## 1.1.1 (2026-12-25)
 
 - A file that cannot be read says so in one line and exits with code 2. It ended in

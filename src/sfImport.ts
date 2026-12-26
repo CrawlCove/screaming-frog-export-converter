@@ -104,6 +104,22 @@ function sniffDelimiter(text: string): { text: string; delimiter: CsvDelimiter }
   return { text, delimiter: headerDelimiter(/[,;\t]/.test(lines[0] ?? '') ? lines[0] : (lines[1] ?? '')) }
 }
 
+/** `none` is Google's short form of `noindex, nofollow`; "max-image-preview: none" is about pictures. */
+function saysNoindex(directives: string): boolean {
+  return /(^|[\s,])(noindex|none)(?=[\s,]|$)/i.test(directives.replace(/max-[a-z-]+\s*:\s*[^\s,]+/gi, ''))
+}
+
+/** The header's noindex, for Google or for everyone: a rule for another crawler ("otherbot: noindex, nofollow") holds until the next name. */
+function headerSaysNoindex(header: string): boolean {
+  let forGoogle = true
+  for (const part of header.split(',')) {
+    const named = /^\s*(?!max-|unavailable_after)([\w-]+)\s*:\s*(.*)$/is.exec(part)
+    if (named) forGoogle = /^googlebot$/i.test(named[1])
+    if (forGoogle && saysNoindex(named ? named[2] : part)) return true
+  }
+  return false
+}
+
 /**
  * The text of a CSV file. The Frog writes UTF-8; Excel saves the same file as
  * Windows-1252 or UTF-16.
@@ -308,7 +324,7 @@ export function convertRows(rows: string[][], options: { auditRunId?: number; ex
     const indexRaw = (get(row, 'indexable') ?? '').trim().toLowerCase()
     const robotsMeta = toStr(get(row, 'robotsMeta'))
     const xRobotsTag = toStr(get(row, 'xRobotsTag'))
-    const noindex = /\bnoindex\b/i.test(robotsMeta ?? '') || /\bnoindex\b/i.test(xRobotsTag ?? '')
+    const noindex = saysNoindex(robotsMeta ?? '') || headerSaysNoindex(xRobotsTag ?? '')
     const indexable = indexRaw !== '' ? INDEXABLE_VALUES.includes(indexRaw) : statusCode === 200 && !noindex
     const fetchError = (statusCode === null || statusCode === 0) && statusText !== '' ? statusText : FETCH_ERROR_STATUSES.includes(statusText.toLowerCase()) ? statusText : null
     const responseSec = toSeconds(get(row, 'responseTimeMs'))
